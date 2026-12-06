@@ -899,7 +899,8 @@ A provider whose address is not set is off, and Forms logs at startup what that 
 | `GuestUploads:IpSubmitsPerMinute` | `FORMS_GUEST_SUBMIT_IP_PER_MINUTE` | Guest answers one client address may send per minute, all forms together, from 1 to 100000 | No, `300` |
 | `GuestUploads:FormSubmitsPerMinute` | `FORMS_GUEST_SUBMIT_FORM_PER_MINUTE` | Guest answers one form may receive per minute, from 1 to 100000 | No, `1000` |
 | `RABBITMQ_HOST` | `RABBITMQ_HOST` | RabbitMQ host that takes the events on `forms.events`. Read under the same root names as the other services' RabbitMQ settings, not as a section. Empty turns publishing off | No |
-| `RABBITMQ_PORT`, `RABBITMQ_VHOST` | `RABBITMQ_PORT`, `RABBITMQ_VHOST` | AMQP port (default `5672`) and virtual host | `RABBITMQ_VHOST` while the host is set; Compose uses `skylab` |
+| `RABBITMQ_PORT`, `RABBITMQ_VHOST` | `RABBITMQ_PORT`, `RABBITMQ_VHOST` | AMQP port (default `5672`, with TLS `5671`) and virtual host | `RABBITMQ_VHOST` while the host is set; Compose uses `skylab` |
+| `RABBITMQ_TLS`, `RABBITMQ_CA_CERT_FILE` | `RABBITMQ_TLS`, `RABBITMQ_CA_CERT_FILE` | `true` connects over TLS: the broker's certificate must name `RABBITMQ_HOST` and chain to a CA in the PEM file `RABBITMQ_CA_CERT_FILE` (without it, to the system's roots); a broker that cannot show both is treated as down, never reached in plain. With TLS the port may not be `5672` | No, plain AMQP |
 | `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD` | `RABBITMQ_USERNAME`, `RABBITMQ_PASSWORD` | Forms' RabbitMQ login; it may only publish on `forms.events` | While the host is set |
 
 FormMail template keys without a mail provider stop startup, since the mails they name could never be sent.

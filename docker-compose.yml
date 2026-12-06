@@ -51,6 +51,8 @@ services:
       RABBITMQ_VHOST: "${RABBITMQ_VHOST:-skylab}"
       RABBITMQ_USERNAME: "${RABBITMQ_USERNAME:-}"
       RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD:-}"
+      RABBITMQ_TLS: "${RABBITMQ_TLS:-}"
+      RABBITMQ_CA_CERT_FILE: "${RABBITMQ_CA_CERT_FILE:-}"
     restart: unless-stopped
     networks:
       - skylab
