@@ -1,3 +1,6 @@
+using System.Net.Security;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -97,12 +100,35 @@ internal sealed class RabbitMqEventPublisher(IOptions<RabbitMqOptions> options, 
             RequestedConnectionTimeout = TimeSpan.FromSeconds(5)
         };
 
+        // TLS'te broker'ın adı Host'la doğrulanır; zinciri CA dosyası verildiyse yalnız ona, verilmediyse sistemin köklerine.
+        // Doğrulanamayan broker kapalı sayılır; düz bağlantıya dönülmez.
+        if (settings.UseTls)
+        {
+            factory.Ssl = new SslOption(settings.Host, enabled: true);
+            if (settings.CaCertFile.Length > 0) factory.Ssl.CertificateValidationCallback = TrustOnly(RabbitMqOptions.ReadCa(settings.CaCertFile));
+        }
+
         _connection = await factory.CreateConnectionAsync(ct);
         _channel = await _connection.CreateChannelAsync(new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true), ct);
         _connectAfter = default;
 
         return _channel;
     }
+
+    private static RemoteCertificateValidationCallback TrustOnly(X509Certificate2Collection roots) => (_, certificate, chain, errors) =>
+    {
+        // Ad tutmuyorsa ya da sertifika gelmediyse ret; zincir hatası yalnız sistemin kökleri bizim CA'yı bilmediği için.
+        if (certificate is null || (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) != SslPolicyErrors.None) return false;
+
+        using var trusted = new X509Chain();
+        trusted.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+        trusted.ChainPolicy.CustomTrustStore.AddRange(roots);
+        trusted.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        trusted.ChainPolicy.ApplicationPolicy.Add(new Oid("1.3.6.1.5.5.7.3.1"));
+        if (chain is not null) trusted.ChainPolicy.ExtraStore.AddRange(chain.ChainPolicy.ExtraStore);
+
+        return trusted.Build((X509Certificate2)certificate);
+    };
 
     private async Task CloseAsync()
     {
